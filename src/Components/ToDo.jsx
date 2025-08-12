@@ -3,12 +3,34 @@ import React, { useState, useEffect } from 'react';
 const ToDo = () => {
   const [task, setTask] = useState('');
   const [tasks, setTasks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Load tasks from localStorage or API
   useEffect(() => {
-    fetch('https://jsonplaceholder.typicode.com/todos?_limit=5') 
-      .then(res => res.json())
-      .then(data => setTasks(data));
+    // Try to load from localStorage first
+    const savedTasks = localStorage.getItem('todo-tasks');
+    
+    if (savedTasks) {
+      setTasks(JSON.parse(savedTasks));
+      setIsLoading(false);
+    } else {
+      // Only fetch from API if no local data exists
+      fetch('https://jsonplaceholder.typicode.com/todos?_limit=5') 
+        .then(res => res.json())
+        .then(data => {
+          setTasks(data);
+          localStorage.setItem('todo-tasks', JSON.stringify(data));
+        })
+        .finally(() => setIsLoading(false));
+    }
   }, []);
+
+  // Save to localStorage whenever tasks change
+  useEffect(() => {
+    if (!isLoading) {
+      localStorage.setItem('todo-tasks', JSON.stringify(tasks));
+    }
+  }, [tasks, isLoading]);
 
   const addTask = () => {
     if (task.trim() === '') return;
@@ -58,34 +80,37 @@ const ToDo = () => {
             </button>
           </div>
 
-          
-          <ul className="space-y-3">
-            {tasks.map((t) => (
-              <li 
-                key={t.id} 
-                className="flex justify-between items-center p-3 rounded-lg hover:bg-pink-50 transition-colors duration-150"
-              >
-                <span 
-                  onClick={() => toggleComplete(t.id)}
-                  className={`flex-grow cursor-pointer ${t.completed ? "line-through text-pink-400" : "text-pink-700"}`}
+          {isLoading ? (
+            <div className="text-center py-4 text-pink-600">Loading tasks...</div>
+          ) : (
+            <ul className="space-y-3">
+              {tasks.map((t) => (
+                <li 
+                  key={t.id} 
+                  className="flex justify-between items-center p-3 rounded-lg hover:bg-pink-50 transition-colors duration-150"
                 >
-                  {t.title}
-                </span>
-                <button 
-                  onClick={() => deleteTask(t.id)} 
-                  className="text-pink-500 hover:text-pink-700 ml-4 transition-colors duration-150"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <span 
+                    onClick={() => toggleComplete(t.id)}
+                    className={`flex-grow cursor-pointer ${t.completed ? "line-through text-pink-400" : "text-pink-700"}`}
+                  >
+                    {t.title}
+                  </span>
+                  <button 
+                    onClick={() => deleteTask(t.id)} 
+                    className="text-pink-500 hover:text-pink-700 ml-4 transition-colors duration-150"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-export default ToDo;
+export default ToDo;  
